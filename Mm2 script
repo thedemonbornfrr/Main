@@ -1,0 +1,877 @@
+-- Samurai Hub - Clean Rewrite
+local player = game.Players.LocalPlayer
+
+-- Services
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+-- Key System
+local SAVE_KEY = "SamuraiHub_SavedKey_" .. player.UserId
+local REQUIRED_KEY = "Revborn"
+
+local function isKeySaved()
+    if isfile and readfile and isfile(SAVE_KEY .. ".txt") then
+        return readfile(SAVE_KEY .. ".txt") == REQUIRED_KEY
+    end
+    return false
+end
+
+local function saveKey()
+    if writefile then
+        writefile(SAVE_KEY .. ".txt", REQUIRED_KEY)
+    end
+end
+
+-- Global Variables
+local Window = nil
+local ToggleButton = nil
+
+-- Initialize the main hub
+local function initializeHub()
+    -- Load WindUI
+    local success, WindUI = pcall(function()
+        return loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+    end)
+    
+    if not success then
+        warn("Failed to load WindUI")
+        return
+    end
+
+    -- Create Window
+    Window = WindUI:CreateWindow({
+        Title = "Samurai Hub",
+        Icon = "rbxassetid://99224451763710",
+        Author = "By the official Samurai developer team",
+        Folder = "MySuperHub",
+        Size = UDim2.fromOffset(580, 325),
+        Transparent = true,
+        Theme = "Dark",
+        Resizable = true,
+        SideBarWidth = 200,
+        BackgroundImageTransparency = 0.42,
+        HideSearchBar = true,
+        ScrollBarEnabled = false,
+        User = {
+            Enabled = true,
+            Anonymous = true,
+            Callback = function() end,
+        },
+    })
+
+    -- Create Tabs
+    local CreditsTab = Window:Tab({Title = "Credits", Icon = "info", Locked = false})
+    local EspTab = Window:Tab({Title = "ESP", Icon = "eye", Locked = false})
+    local MurderTab = Window:Tab({Title = "Murder Features", Icon = "zap", Locked = false})
+    local SheriffTab = Window:Tab({Title = "Sheriff Features", Icon = "shield", Locked = false})
+    local InnocentTab = Window:Tab({Title = "Innocent Features", Icon = "user", Locked = false})
+    local RandomTab = Window:Tab({Title = "Random Features ", Icon = "question-mark", Locked = false})
+
+    -- Credits Tab
+    CreditsTab:Section({Title = "Developer Information"})
+    CreditsTab:Paragraph({
+        Title = "Samurai Hub v1.1.0",
+        Desc = "Developed by the official Samurai developer team\n\nLead Developer: revborn\nUI Designer: Revborn\nScript Optimization: revborn\nBeta Testers:guyonphilippines,Akira,Kandeziareborn\n\        \n\nSupport & Daily Updates:\nDiscord: discord.gg/bxH4GQmr\nVersion: 1.1.0 (Latest)\nLast Updated: September 6th, 2025\nCompatible with all Murder Mystery 2 maps\n\nThank you for using Samurai Hub!"
+    })
+    CreditsTab:Button({
+        Title = "Copy Discord Link",
+        Desc = "Copy our Discord server link to clipboard",
+        Callback = function()
+            if setclipboard then
+                setclipboard("https://discord.gg/bxH4GQmr")
+                print("Discord link copied to clipboard!")
+            end
+        end
+    })
+
+    -- ESP Tab
+    EspTab:Section({Title = "ESP Features"})
+    
+    EspTab:Button({
+        Title = "Player ESP",
+        Desc = "Shows player roles and names",
+        Callback = function()
+            local function getRole(plr)
+                if not plr.Character then return "Unknown" end
+                local bp = plr:FindFirstChild("Backpack")
+                local char = plr.Character
+                
+                if (bp and bp:FindFirstChild("Gun")) or (char and char:FindFirstChild("Gun")) then
+                    return "Sheriff"
+                elseif (bp and bp:FindFirstChild("Knife")) or (char and char:FindFirstChild("Knife")) then
+                    return "Murderer"
+                end
+                return "Innocent"
+            end
+            
+            local function createESP(plr)
+                if plr == player then return end
+                
+                local function addESP(char)
+                    if not char then return end
+                    local hrp = char:WaitForChild("HumanoidRootPart", 5)
+                    if not hrp then return end
+                    
+                    -- Clean old ESP
+                    for _, v in pairs(char:GetChildren()) do
+                        if v.Name == "SamuraiESP" then v:Destroy() end
+                    end
+                    
+                    local billboard = Instance.new("BillboardGui")
+                    billboard.Name = "SamuraiESP"
+                    billboard.Parent = hrp
+                    billboard.Size = UDim2.new(0, 200, 0, 80)
+                    billboard.StudsOffset = Vector3.new(0, 3, 0)
+                    billboard.AlwaysOnTop = true
+                    
+                    local nameLabel = Instance.new("TextLabel")
+                    nameLabel.Parent = billboard
+                    nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
+                    nameLabel.BackgroundTransparency = 1
+                    nameLabel.Text = plr.Name
+                    nameLabel.TextColor3 = Color3.new(1, 1, 1)
+                    nameLabel.TextStrokeTransparency = 0
+                    nameLabel.Font = Enum.Font.GothamBold
+                    nameLabel.TextSize = 16
+                    nameLabel.TextScaled = true
+                    
+                    local roleLabel = Instance.new("TextLabel")
+                    roleLabel.Parent = billboard
+                    roleLabel.Size = UDim2.new(1, 0, 0.5, 0)
+                    roleLabel.Position = UDim2.new(0, 0, 0.5, 0)
+                    roleLabel.BackgroundTransparency = 1
+                    roleLabel.TextStrokeTransparency = 0
+                    roleLabel.Font = Enum.Font.Gotham
+                    roleLabel.TextSize = 14
+                    roleLabel.TextScaled = true
+                    
+                    local highlight = Instance.new("Highlight")
+                    highlight.Name = "SamuraiESP"
+                    highlight.Parent = char
+                    highlight.FillTransparency = 0.7
+                    highlight.OutlineTransparency = 0
+                    
+                    local function updateESP()
+                        local role = getRole(plr)
+                        local colors = {
+                            Sheriff = Color3.fromRGB(0, 100, 255),
+                            Murderer = Color3.fromRGB(255, 0, 0),
+                            Innocent = Color3.fromRGB(0, 255, 0)
+                        }
+                        
+                        local color = colors[role] or Color3.new(1, 1, 1)
+                        roleLabel.Text = role
+                        roleLabel.TextColor3 = color
+                        highlight.FillColor = color
+                    end
+                    
+                    updateESP()
+                    RunService.Heartbeat:Connect(updateESP)
+                end
+                
+                if plr.Character then addESP(plr.Character) end
+                plr.CharacterAdded:Connect(addESP)
+            end
+            
+            for _, plr in pairs(Players:GetPlayers()) do
+                createESP(plr)
+            end
+            Players.PlayerAdded:Connect(createESP)
+            print("Player ESP Activated!")
+        end
+    })
+
+    -- ESP GUN BUTTON
+    EspTab:Button({
+        Title = "Gun ESP",
+        Desc = "Shows ESP on dropped guns",
+        Callback = function()
+            _G.GunESPActive = true
+            
+            local function createGunESP()
+                -- Remove existing gun ESP
+                for _, obj in pairs(workspace:GetDescendants()) do
+                    if obj.Name == "SamuraiGunESP" then
+                        obj:Destroy()
+                    end
+                end
+                
+                -- Find and ESP all guns
+                for _, obj in pairs(workspace:GetDescendants()) do
+                    if obj:IsA("Tool") and obj.Name == "Gun" then
+                        -- Check if it's not in any player's possession
+                        local isOwned = false
+                        for _, plr in pairs(Players:GetPlayers()) do
+                            if (plr.Character and obj:IsDescendantOf(plr.Character)) or 
+                               (plr:FindFirstChild("Backpack") and obj:IsDescendantOf(plr.Backpack)) then
+                                isOwned = true
+                                break
+                            end
+                        end
+                        
+                        if not isOwned and obj:FindFirstChild("Handle") then
+                            local billboard = Instance.new("BillboardGui")
+                            billboard.Name = "SamuraiGunESP"
+                            billboard.Parent = obj.Handle
+                            billboard.Size = UDim2.new(0, 100, 0, 50)
+                            billboard.StudsOffset = Vector3.new(0, 2, 0)
+                            billboard.AlwaysOnTop = true
+                            
+                            local label = Instance.new("TextLabel")
+                            label.Parent = billboard
+                            label.Size = UDim2.new(1, 0, 1, 0)
+                            label.BackgroundTransparency = 1
+                            label.Text = "GUN"
+                            label.TextColor3 = Color3.fromRGB(255, 215, 0)
+                            label.TextStrokeTransparency = 0
+                            label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+                            label.Font = Enum.Font.GothamBold
+                            label.TextSize = 18
+                            label.TextScaled = true
+                            
+                            local highlight = Instance.new("Highlight")
+                            highlight.Name = "SamuraiGunESP"
+                            highlight.Parent = obj
+                            highlight.FillColor = Color3.fromRGB(255, 215, 0)
+                            highlight.FillTransparency = 0.5
+                            highlight.OutlineTransparency = 0
+                        end
+                    end
+                end
+            end
+            
+            createGunESP()
+            
+            spawn(function()
+                while _G.GunESPActive do
+                    wait(2)
+                    createGunESP()
+                end
+            end)
+            
+            print("Gun ESP Activated!")
+        end
+    })
+
+    -- Murder Tab
+    MurderTab:Section({Title = "Murder Features"})
+    
+    MurderTab:Toggle({
+        Title = "Auto Kill",
+        Desc = "Automatically kill all players",
+        Default = false,
+        Callback = function(state)
+            _G.AutoKill = state
+            if state then
+                spawn(function()
+                    while _G.AutoKill do
+                        if player.Character then
+                            local char = player.Character
+                            local bp = player.Backpack
+                            local hasKnife = (char and char:FindFirstChild("Knife")) or (bp and bp:FindFirstChild("Knife"))
+                            
+                            if hasKnife then
+                                local knife = char:FindFirstChild("Knife") or bp:FindFirstChild("Knife")
+                                if knife and knife.Parent == bp then
+                                    player.Character.Humanoid:EquipTool(knife)
+                                    wait(0.3)
+                                end
+                                
+                                for _, target in pairs(Players:GetPlayers()) do
+                                    if target ~= player and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+                                        if target.Character.Humanoid.Health > 0 then
+                                            char.HumanoidRootPart.CFrame = target.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, -2)
+                                            wait(0.1)
+                                            if char:FindFirstChild("Knife") then
+                                                char.Knife:Activate()
+                                            end
+                                            wait(0.2)
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                        wait(0.5)
+                    end
+                end)
+            end
+        end
+    })
+
+    -- Sheriff Tab
+    SheriffTab:Section({Title = "Sheriff Features"})
+    
+    SheriffTab:Button({
+        Title = "Auto Shoot Murderer",
+        Desc = "Find and shoot the murderer",
+        Callback = function()
+            spawn(function()
+                local function findMurderer()
+                    for _, plr in pairs(Players:GetPlayers()) do
+                        if plr ~= player and plr.Character then
+                            local bp = plr.Backpack
+                            local char = plr.Character
+                            if (bp and bp:FindFirstChild("Knife")) or (char and char:FindFirstChild("Knife")) then
+                                return plr
+                            end
+                        end
+                    end
+                end
+                
+                local murderer = findMurderer()
+                if not murderer then
+                    print("No murderer found!")
+                    return
+                end
+                
+                if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    local gun = player.Character:FindFirstChild("Gun") or player.Backpack:FindFirstChild("Gun")
+                    if gun and gun.Parent == player.Backpack then
+                        player.Character.Humanoid:EquipTool(gun)
+                        wait(0.3)
+                    end
+                    
+                    gun = player.Character:FindFirstChild("Gun")
+                    if gun and murderer.Character and murderer.Character:FindFirstChild("HumanoidRootPart") then
+                        -- Position for shooting
+                        local murdererPos = murderer.Character.HumanoidRootPart.Position
+                        local shootPos = murdererPos + Vector3.new(0, 0, 30)
+                        player.Character.HumanoidRootPart.CFrame = CFrame.lookAt(shootPos, murdererPos)
+                        
+                        wait(0.2)
+                        gun:Activate()
+                        print("Shot at murderer!")
+                    end
+                end
+            end)
+        end
+    })
+
+    -- Innocent Tab
+    InnocentTab:Section({Title = "Innocent Features"})
+    
+    InnocentTab:Button({
+        Title = "Teleport to Gun",
+        Desc = "Find and teleport to gun",
+        Callback = function()
+            if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then
+                print("Character not found!")
+                return
+            end
+            
+            local function findGun()
+                for _, obj in pairs(workspace:GetDescendants()) do
+                    if obj:IsA("Tool") and obj.Name == "Gun" then
+                        local owned = false
+                        for _, plr in pairs(Players:GetPlayers()) do
+                            if (plr.Character and obj:IsDescendantOf(plr.Character)) or
+                               (plr.Backpack and obj:IsDescendantOf(plr.Backpack)) then
+                                owned = true
+                                break
+                            end
+                        end
+                        if not owned then return obj end
+                    end
+                end
+            end
+            
+            local gun = findGun()
+            if gun and gun:FindFirstChild("Handle") then
+                player.Character.HumanoidRootPart.CFrame = CFrame.new(gun.Handle.Position + Vector3.new(0, 5, 0))
+                print("Teleported to gun!")
+            else
+                print("No gun found!")
+            end
+        end
+    })
+    
+    -- Teleport Section
+    InnocentTab:Section({Title = "Teleport"})
+    
+    local selectedPlayer = ""
+    local playerList = {}
+    
+    local function updatePlayerList()
+        playerList = {}
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr ~= player then
+                table.insert(playerList, plr.Name)
+            end
+        end
+        return playerList
+    end
+    
+    local teleportDropdown = InnocentTab:Dropdown({
+        Title = "Select Player",
+        Values = updatePlayerList(),
+        Multi = false,
+        Callback = function(value)
+            selectedPlayer = value
+            print("Selected: " .. tostring(value))
+        end
+    })
+    
+    InnocentTab:Button({
+        Title = "Teleport to Player",
+        Desc = "Teleport to selected player",
+        Callback = function()
+            if selectedPlayer == "" or not selectedPlayer then
+                print("No player selected!")
+                return
+            end
+            
+            local targetPlayer = Players:FindFirstChild(selectedPlayer)
+            if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    player.Character.HumanoidRootPart.CFrame = targetPlayer.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, -3)
+                    print("Teleported to " .. selectedPlayer)
+                else
+                    print("Your character not found!")
+                end
+            else
+                print("Target player not found!")
+            end
+        end
+    })
+    
+    -- Update dropdown when players join/leave
+    Players.PlayerAdded:Connect(function()
+        wait(1)
+        teleportDropdown:SetValues(updatePlayerList())
+    end)
+    
+    Players.PlayerRemoving:Connect(function()
+        wait(1)
+        teleportDropdown:SetValues(updatePlayerList())
+    end)
+
+    -- Random Features Tab
+    RandomTab:Section({Title = "Movement"})
+    
+    -- Speed Toggle
+    RandomTab:Toggle({
+        Title = "Speed",
+        Desc = "Increase walkspeed",
+        Default = false,
+        Callback = function(state)
+            _G.SpeedEnabled = state
+            
+            local function setSpeed()
+                if player.Character and player.Character:FindFirstChild("Humanoid") then
+                    player.Character.Humanoid.WalkSpeed = state and 50 or 16
+                end
+            end
+            
+            setSpeed()
+            
+            if state then
+                _G.SpeedConnection = player.CharacterAdded:Connect(function()
+                    wait(1)
+                    if _G.SpeedEnabled then setSpeed() end
+                end)
+            elseif _G.SpeedConnection then
+                _G.SpeedConnection:Disconnect()
+                _G.SpeedConnection = nil
+            end
+            
+            print("Speed " .. (state and "enabled" or "disabled"))
+        end
+    })
+    
+    -- Jump Toggle
+    RandomTab:Toggle({
+        Title = "Jump Boost",
+        Desc = "Increase jump power",
+        Default = false,
+        Callback = function(state)
+            _G.JumpEnabled = state
+            
+            local function setJump()
+                if player.Character and player.Character:FindFirstChild("Humanoid") then
+                    player.Character.Humanoid.JumpPower = state and 120 or 50
+                end
+            end
+            
+            setJump()
+            
+            if state then
+                _G.JumpConnection = player.CharacterAdded:Connect(function()
+                    wait(1)
+                    if _G.JumpEnabled then setJump() end
+                end)
+            elseif _G.JumpConnection then
+                _G.JumpConnection:Disconnect()
+                _G.JumpConnection = nil
+            end
+            
+            print("Jump boost " .. (state and "enabled" or "disabled"))
+        end
+    })
+    
+    -- Noclip Toggle
+    RandomTab:Toggle({
+        Title = "Noclip",
+        Desc = "Walk through walls",
+        Default = false,
+        Callback = function(state)
+            _G.NoclipEnabled = state
+            
+            if state then
+                _G.NoclipConnection = RunService.Stepped:Connect(function()
+                    if player.Character then
+                        for _, part in pairs(player.Character:GetDescendants()) do
+                            if part:IsA("BasePart") and part.CanCollide then
+                                part.CanCollide = false
+                            end
+                        end
+                    end
+                end)
+                print("Noclip enabled!")
+            else
+                if _G.NoclipConnection then
+                    _G.NoclipConnection:Disconnect()
+                    _G.NoclipConnection = nil
+                end
+                if player.Character then
+                    for _, part in pairs(player.Character:GetDescendants()) do
+                        if part:IsA("BasePart") then
+                            part.CanCollide = true
+                        end
+                    end
+                end
+                print("Noclip disabled!")
+            end
+        end
+    })
+    
+    -- Infinite Jump Button
+    RandomTab:Button({
+        Title = "Toggle Infinite Jump",
+        Desc = "Enable/disable infinite jumping",
+        Callback = function()
+            _G.InfiniteJump = not _G.InfiniteJump
+            
+            if _G.InfiniteJump then
+                _G.InfiniteJumpConnection = UserInputService.JumpRequest:Connect(function()
+                    if player.Character and player.Character:FindFirstChild("Humanoid") then
+                        player.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+                    end
+                end)
+                print("Infinite Jump enabled!")
+            else
+                if _G.InfiniteJumpConnection then
+                    _G.InfiniteJumpConnection:Disconnect()
+                    _G.InfiniteJumpConnection = nil
+                end
+                print("Infinite Jump disabled!")
+            end
+        end
+    })
+
+    -- Anti Void Button
+    RandomTab:Button({
+        Title = "Toggle Anti Void",
+        Desc = "Creates/removes baseplate to prevent falling into void",
+        Callback = function()
+            if _G.AntiVoidPlatform then
+                _G.AntiVoidPlatform:Destroy()
+                _G.AntiVoidPlatform = nil
+                print("Anti Void platform removed!")
+            else
+                local platform = Instance.new("Part")
+                platform.Name = "AntiVoidPlatform"
+                platform.Size = Vector3.new(2048, 16, 2048)
+                platform.Position = Vector3.new(0, -500, 0)
+                platform.Anchored = true
+                platform.CanCollide = true
+                platform.Material = Enum.Material.Plastic
+                platform.BrickColor = BrickColor.new("Bright green")
+                platform.TopSurface = Enum.SurfaceType.Smooth
+                platform.BottomSurface = Enum.SurfaceType.Smooth
+                platform.Parent = workspace
+                
+                _G.AntiVoidPlatform = platform
+                print("Anti Void platform created!")
+            end
+        end
+    })
+
+    print("Samurai Hub loaded successfully!")
+
+Window:EditOpenButton({
+    Title = "Open Example UI",
+    Icon = "monitor",
+    CornerRadius = UDim.new(0,16),
+    StrokeThickness = 2,
+    Color = ColorSequence.new( -- gradient
+        Color3.fromHex("FF0F7B"), 
+        Color3.fromHex("F89B29")
+    ),
+    OnlyMobile = false,
+    Enabled = false,
+    Draggable = true,
+})
+    -- Create toggle button after a short delay
+    spawn(function()
+        wait(2)
+        createToggleButton()
+    end)
+    
+    return Window
+end
+
+-- Create the toggle button
+function createToggleButton()
+    -- Remove existing button
+    pcall(function()
+        if game.CoreGui:FindFirstChild("SamuraiToggle") then
+            game.CoreGui.SamuraiToggle:Destroy()
+        end
+    end)
+    
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "SamuraiToggle"
+    screenGui.Parent = game.CoreGui
+    screenGui.ResetOnSpawn = false
+    
+    local button = Instance.new("ImageButton")
+    button.Size = UDim2.new(0, 60, 0, 60)
+    button.Position = UDim2.new(0, 50, 0, 50)
+    button.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    button.Image = "rbxassetid://99224451763710"
+    button.ScaleType = Enum.ScaleType.Fit
+    button.Parent = screenGui
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0.5, 0)
+    corner.Parent = button
+    
+    local stroke = Instance.new("UIStroke")
+    stroke.Thickness = 2
+    stroke.Color = Color3.new(1, 1, 1)
+    stroke.Parent = button
+    
+    -- Fixed dragging system
+    local dragging = false
+    local dragStart = nil
+    local startPos = nil
+    local hasMoved = false
+    
+    button.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = button.Position
+            hasMoved = false
+        end
+    end)
+    
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            button.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            
+            -- Track if we've actually moved
+            if math.abs(delta.X) > 3 or math.abs(delta.Y) > 3 then
+                hasMoved = true
+            end
+        end
+    end)
+    
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+    
+    -- Toggle functionality
+    local isOpen = true
+    button.MouseButton1Click:Connect(function()
+        -- Only toggle if we haven't moved the button
+        if not hasMoved and Window then
+            if isOpen then
+                Window:Close()
+                button.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+                isOpen = false
+                print("Hub closed")
+            else
+                Window:Open()
+                button.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+                isOpen = true
+                print("Hub opened")
+            end
+        end
+        
+        -- Reset move tracking after a brief delay
+        spawn(function()
+            wait(0.1)
+            hasMoved = false
+        end)
+    end)
+    
+    ToggleButton = button
+    print("Toggle button created!")
+end
+
+-- Key System or Direct Load
+if isKeySaved() then
+    print("Key found, loading hub...")
+    wait(1)
+    initializeHub()
+else
+    -- Create Key System GUI
+    local keyGui = Instance.new("ScreenGui")
+    keyGui.Name = "SamuraiKeySystem"
+    keyGui.Parent = player.PlayerGui
+    keyGui.ResetOnSpawn = false
+    
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 350, 0, 280)
+    frame.Position = UDim2.new(0.5, -175, 0.5, -140)
+    frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    frame.BorderSizePixel = 0
+    frame.Parent = keyGui
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = frame
+    
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.new(1, 1, 1)
+    stroke.Thickness = 2
+    stroke.Parent = frame
+    
+    -- Dragging for key system
+    local dragging = false
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            local startPos = frame.Position
+            local startMouse = input.Position
+            
+            local connection
+            connection = UserInputService.InputChanged:Connect(function(input2)
+                if input2.UserInputType == Enum.UserInputType.MouseMovement then
+                    local delta = input2.Position - startMouse
+                    frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+                end
+            end)
+            
+            UserInputService.InputEnded:Wait()
+            connection:Disconnect()
+            dragging = false
+        end
+    end)
+    
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, 0, 0, 40)
+    title.Position = UDim2.new(0, 0, 0, 10)
+    title.BackgroundTransparency = 1
+    title.Text = "Samurai Hub - Key System"
+    title.TextColor3 = Color3.new(1, 1, 1)
+    title.TextSize = 20
+    title.Font = Enum.Font.GothamBold
+    title.Parent = frame
+    
+    local keyBox = Instance.new("TextBox")
+    keyBox.Size = UDim2.new(0.8, 0, 0, 35)
+    keyBox.Position = UDim2.new(0.1, 0, 0, 60)
+    keyBox.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    keyBox.TextColor3 = Color3.new(1, 1, 1)
+    keyBox.PlaceholderText = "Enter key here..."
+    keyBox.Text = ""
+    keyBox.TextSize = 16
+    keyBox.Font = Enum.Font.Gotham
+    keyBox.Parent = frame
+    
+    local keyCorner = Instance.new("UICorner")
+    keyCorner.CornerRadius = UDim.new(0, 8)
+    keyCorner.Parent = keyBox
+    
+    local status = Instance.new("TextLabel")
+    status.Size = UDim2.new(1, 0, 0, 25)
+    status.Position = UDim2.new(0, 0, 0, 105)
+    status.BackgroundTransparency = 1
+    status.Text = "Status: Enter key to continue"
+    status.TextColor3 = Color3.fromRGB(200, 200, 200)
+    status.TextSize = 14
+    status.Font = Enum.Font.Gotham
+    status.Parent = frame
+    
+    local checkButton = Instance.new("TextButton")
+    checkButton.Size = UDim2.new(0.8, 0, 0, 35)
+    checkButton.Position = UDim2.new(0.1, 0, 0, 140)
+    checkButton.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+    checkButton.Text = "CHECK KEY"
+    checkButton.TextColor3 = Color3.new(1, 1, 1)
+    checkButton.TextSize = 16
+    checkButton.Font = Enum.Font.GothamBold
+    checkButton.Parent = frame
+    
+    local checkCorner = Instance.new("UICorner")
+    checkCorner.CornerRadius = UDim.new(0, 8)
+    checkCorner.Parent = checkButton
+    
+    local discordButton = Instance.new("TextButton")
+    discordButton.Size = UDim2.new(0.8, 0, 0, 35)
+    discordButton.Position = UDim2.new(0.1, 0, 0, 185)
+    discordButton.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+    discordButton.Text = "DISCORD SERVER"
+    discordButton.TextColor3 = Color3.new(1, 1, 1)
+    discordButton.TextSize = 16
+    discordButton.Font = Enum.Font.GothamBold
+    discordButton.Parent = frame
+    
+    local discordCorner = Instance.new("UICorner")
+    discordCorner.CornerRadius = UDim.new(0, 8)
+    discordCorner.Parent = discordButton
+    
+    local infoLabel = Instance.new("TextLabel")
+    infoLabel.Size = UDim2.new(1, 0, 0, 25)
+    infoLabel.Position = UDim2.new(0, 0, 0, 230)
+    infoLabel.BackgroundTransparency = 1
+    infoLabel.Text = "Join our Discord for the key: discord.gg/bxH4GQmr"
+    infoLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+    infoLabel.TextSize = 12
+    infoLabel.Font = Enum.Font.Gotham
+    infoLabel.Parent = frame
+    
+    -- Key system functionality
+    checkButton.MouseButton1Click:Connect(function()
+        if keyBox.Text == REQUIRED_KEY then
+            status.Text = "Key accepted! Loading Samurai Hub..."
+            status.TextColor3 = Color3.fromRGB(0, 255, 0)
+            saveKey()
+            wait(2)
+            keyGui:Destroy()
+            initializeHub()
+        else
+            status.Text = "Invalid key! Try again."
+            status.TextColor3 = Color3.fromRGB(255, 0, 0)
+            wait(2)
+            status.Text = "Status: Enter key to continue"
+            status.TextColor3 = Color3.fromRGB(200, 200, 200)
+        end
+    end)
+    
+    discordButton.MouseButton1Click:Connect(function()
+        if setclipboard then
+            setclipboard("https://discord.gg/bxH4GQmr")
+            status.Text = "Discord link copied to clipboard!"
+            status.TextColor3 = Color3.fromRGB(0, 255, 255)
+        else
+            status.Text = "Discord: discord.gg/bxH4GQmr"
+            status.TextColor3 = Color3.fromRGB(0, 255, 255)
+        end
+    end)
+    
+    -- Allow Enter key to submit
+    keyBox.FocusLost:Connect(function(enterPressed)
+        if enterPressed then
+            checkButton.MouseButton1Click:Fire()
+        end
+    end)
+    
+    print("Key system loaded! Enter key: " .. REQUIRED_KEY)
+end
